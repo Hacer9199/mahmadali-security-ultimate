@@ -22,6 +22,8 @@
 
 # uploaded executable files and their metadata
 /data/uploads/
+/data/posts.json
+/data/content-media/
 
 # misc
 .DS_Store

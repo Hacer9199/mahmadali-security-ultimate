@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 
 type UploadedProgram = {
@@ -27,10 +27,9 @@ function formatBytes(bytes: number) {
 
 export default function ExeUploader() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [token, setToken] = useState("");
   const [uploads, setUploads] = useState<UploadedProgram[]>([]);
   const [isUploading, setIsUploading] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
@@ -50,17 +49,10 @@ export default function ExeUploader() {
     }
   }
 
-  async function loadUploads() {
-    if (!token.trim()) {
-      setMessage({ text: "Аввал калиди админро ворид кунед.", error: true });
-      return;
-    }
-
-    setIsLoading(true);
-    setMessage(null);
+  const loadUploads = useCallback(async () => {
     try {
       const response = await fetch("/api/uploads", {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "same-origin",
         cache: "no-store",
       });
       const result = (await response.json()) as ApiResponse;
@@ -71,18 +63,32 @@ export default function ExeUploader() {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/uploads", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        const result = (await response.json()) as ApiResponse;
+        if (!response.ok) throw new Error(result.error ?? "Рӯйхати файлҳоро бор кардан нашуд.");
+        if (active) setUploads(result.files ?? []);
+      })
+      .catch((error: unknown) => {
+        if (active) setMessage({ text: error instanceof Error ? error.message : "Хатои номаълум.", error: true });
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function uploadFile() {
     if (!selectedFile) {
       setMessage({ text: "Аввал файли .exe-ро интихоб кунед.", error: true });
       return;
     }
-    if (!token.trim()) {
-      setMessage({ text: "Аввал калиди админро ворид кунед.", error: true });
-      return;
-    }
-
     setIsUploading(true);
     setMessage(null);
     try {
@@ -90,9 +96,9 @@ export default function ExeUploader() {
       const response = await fetch(`/api/uploads?${query}`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/octet-stream",
         },
+        credentials: "same-origin",
         body: selectedFile,
       });
       const result = (await response.json()) as ApiResponse;
@@ -147,21 +153,6 @@ export default function ExeUploader() {
 
         <div className="upload-grid">
           <div className="upload-column">
-            <label className="field-label" htmlFor="admin-token">Калиди админ</label>
-            <div className="token-row">
-              <input
-                id="admin-token"
-                type="password"
-                autoComplete="current-password"
-                value={token}
-                onChange={(event) => setToken(event.target.value)}
-                placeholder="Калиди серверро ворид кунед"
-              />
-              <button className="button button-secondary" type="button" onClick={loadUploads} disabled={isLoading}>
-                {isLoading ? "Кушода истодааст…" : "Кушодани рӯйхат"}
-              </button>
-            </div>
-
             <label className="field-label file-label" htmlFor="exe-file">Файли барнома</label>
             <div className="file-picker">
               <input
@@ -210,13 +201,18 @@ export default function ExeUploader() {
             <p className="eyebrow">АРХИВ</p>
             <h2 id="uploads-title">Файлҳои боршуда</h2>
           </div>
-          <span className="count-badge">{uploads.length} файл</span>
+          <div className="post-list-actions">
+            <button className="button button-secondary" type="button" onClick={() => { setIsLoading(true); setMessage(null); void loadUploads(); }} disabled={isLoading}>
+              {isLoading ? "Навсозӣ…" : "Нав кардани рӯйхат"}
+            </button>
+            <span className="count-badge">{uploads.length} файл</span>
+          </div>
         </div>
         {uploads.length === 0 ? (
           <div className="empty-state">
-            <span className="empty-icon" aria-hidden="true">▤</span>
-            <p>Ҳоло файл нест</p>
-            <span>Барои дидани файлҳои сабтшуда калиди админро ворид карда, рӯйхатро кушоед.</span>
+              <span className="empty-icon" aria-hidden="true">▤</span>
+              <p>Ҳоло файл нест</p>
+              <span>Барои дидани файлҳои сабтшуда тугмаи «Нав кардани рӯйхат»-ро пахш кунед.</span>
           </div>
         ) : (
           <div className="file-list">

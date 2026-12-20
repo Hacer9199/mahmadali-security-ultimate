@@ -1,9 +1,10 @@
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { isAdminConfigured, isAdminRequest, isSameOriginMutation } from "../../lib/admin-auth";
 
 const MAX_FILE_SIZE = 4 * 1024 * 1024 * 1024;
 const uploadsDirectory = path.join(process.cwd(), "data", "uploads");
@@ -18,27 +19,19 @@ type UploadRecord = {
   createdAt: string;
 };
 
-function authorize(request: Request) {
-  const expected = process.env.UPLOAD_ADMIN_TOKEN;
-  if (!expected || expected.length < 32) {
+async function authorize(request: Request) {
+  if (!isAdminConfigured()) {
     return Response.json(
       { error: "Калиди сервер танзим нашудааст. UPLOAD_ADMIN_TOKEN бояд ҳадди ақал 32 аломат дошта бошад." },
       { status: 503 },
     );
   }
-
-  const authorization = request.headers.get("authorization") ?? "";
-  const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  const expectedBuffer = Buffer.from(expected);
-  const suppliedBuffer = Buffer.from(supplied);
-  if (expectedBuffer.length !== suppliedBuffer.length || !timingSafeEqual(expectedBuffer, suppliedBuffer)) {
-    return Response.json({ error: "Калиди админ нодуруст аст." }, { status: 401 });
-  }
+  if (!(await isAdminRequest(request))) return Response.json({ error: "Барои ин амал ворид шудан лозим аст." }, { status: 401 });
   return null;
 }
 
 export async function GET(request: Request) {
-  const authError = authorize(request);
+  const authError = await authorize(request);
   if (authError) return authError;
 
   try {
@@ -67,8 +60,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const authError = authorize(request);
+  const authError = await authorize(request);
   if (authError) return authError;
+  if (!isSameOriginMutation(request)) {
+    return Response.json({ error: "Дархост бояд аз ҳамин сайт фиристода шавад." }, { status: 403 });
+  }
 
   const contentLengthHeader = request.headers.get("content-length");
   if (contentLengthHeader !== null) {

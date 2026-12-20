@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import Image from "next/image";
+import { useEffect, useMemo, useState } from "react";
 
 type Category = "security" | "utility" | "office" | "media";
 
@@ -11,6 +12,15 @@ type Program = {
   category: Category;
   description: string;
   location: string;
+};
+
+type PublishedPost = {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  image?: { id: string; name: string };
+  attachment?: { id: string; name: string; size: number };
 };
 
 const programs: Program[] = [
@@ -32,6 +42,29 @@ const categoryNames: Record<Category, string> = {
 export default function PublicCatalog() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const [publishedPosts, setPublishedPosts] = useState<PublishedPost[]>([]);
+  const [postsLoading, setPostsLoading] = useState(true);
+  const [postsError, setPostsError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/posts", { cache: "no-store" })
+      .then(async (response) => {
+        const result = (await response.json()) as { posts?: PublishedPost[]; error?: string };
+        if (!response.ok) throw new Error(result.error ?? "Постҳои нашршударо хондан нашуд.");
+        if (active) setPublishedPosts(result.posts ?? []);
+      })
+      .catch((error: unknown) => {
+        if (active) setPostsError(error instanceof Error ? error.message : "Сервер дастрас нест.");
+      })
+      .finally(() => {
+        if (active) setPostsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const visiblePrograms = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     return programs.filter((program) => {
@@ -51,6 +84,7 @@ export default function PublicCatalog() {
         </Link>
         <nav className="public-nav" aria-label="Навигатсия">
           <a href="#library">Феҳрист</a>
+          <a href="#posts">Постҳо</a>
           <a href="#safety">Амният</a>
           <Link className="public-admin-link" href="/admin">Панели админ <span aria-hidden="true">↗</span></Link>
         </nav>
@@ -108,6 +142,50 @@ export default function PublicCatalog() {
           </div>
         ) : (
           <div className="public-empty" role="status">Барнома ёфт нашуд. Калимаи ҷустуҷӯ ё гурӯҳи дигарро санҷед.</div>
+        )}
+      </section>
+
+      <section className="public-posts" id="posts" aria-labelledby="published-posts-title">
+        <div className="public-section-heading">
+          <div>
+            <p className="public-eyebrow">НАШРИ АДМИН</p>
+            <h2 id="published-posts-title">Хабарҳо ва <span>маълумот.</span></h2>
+          </div>
+          <p>Постҳои нашршуда аз сервер гирифта мешаванд ва барои ҳамаи меҳмонон дастрасанд.</p>
+        </div>
+        {postsLoading ? (
+          <div className="public-empty" role="status">Постҳои нашршуда бор шуда истодаанд…</div>
+        ) : postsError ? (
+          <div className="public-empty" role="alert">{postsError}</div>
+        ) : publishedPosts.length === 0 ? (
+          <div className="public-empty">Ҳоло постҳои нашршуда нестанд.</div>
+        ) : (
+          <div className="public-post-grid">
+            {publishedPosts.map((post) => (
+              <article className="public-post-card" key={post.id}>
+                {post.image && (
+                  <Image
+                    className="public-post-image"
+                    src={`/api/media/${post.image.id}`}
+                    alt={post.image.name}
+                    width={720}
+                    height={405}
+                    unoptimized
+                  />
+                )}
+                <div className="public-post-copy">
+                  <p className="public-eyebrow">{new Date(post.createdAt).toLocaleDateString("tg-TJ")}</p>
+                  <h3>{post.title}</h3>
+                  <p>{post.body}</p>
+                  {post.attachment && (
+                    <a className="public-post-attachment" href={`/api/media/${post.attachment.id}`}>
+                      Боргирии файл: {post.attachment.name}
+                    </a>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
         )}
       </section>
 

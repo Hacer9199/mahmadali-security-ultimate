@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import ExeUploader from "../exe-uploader";
+import AdminPanel from "./admin-panel";
 
 export const metadata: Metadata = {
   title: "Панели админ | SafeShield",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminPage() {
-  return <ExeUploader />;
+  return <AdminPanel />;
 }
