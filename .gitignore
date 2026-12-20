@@ -20,6 +20,9 @@
 # production
 /build
 
+# uploaded executable files and their metadata
+/data/uploads/
+
 # misc
 .DS_Store
 *.pem

@@ -1,7 +1,6 @@
 const STORAGE_KEY = 'safeshield.apps.v1';
 const DB_NAME = 'safeshield.media.v1';
 const STORE_NAME = 'videos';
-const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
 const initialApps = [
   { id: 'seed-1', name: 'Microsoft Defender', version: 'Windows', category: 'security', description: 'Муҳофизати дарунсохт барои файлҳо, шабака ва барномаҳои Windows.', location: 'Windows Security' },
@@ -20,7 +19,6 @@ const iconThemes = [
 let apps = loadApps();
 let videos = [];
 let dbPromise;
-let toastTimer;
 let activeObjectUrls = [];
 
 function loadApps() {
@@ -30,10 +28,6 @@ function loadApps() {
   } catch {
     return [...initialApps];
   }
-}
-
-function persistApps() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(apps));
 }
 
 function openVideoDb() {
@@ -64,8 +58,6 @@ async function videoTransaction(mode, action) {
 }
 
 const getVideos = () => videoTransaction('readonly', store => store.getAll());
-const saveVideo = video => videoTransaction('readwrite', store => store.put(video));
-const removeVideo = id => videoTransaction('readwrite', store => store.delete(id));
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -93,7 +85,6 @@ function renderApps() {
       <div class="app-card-bottom"><span class="app-location">${escapeHtml(app.location || 'Ба феҳрист дастӣ илова шудааст')}</span><span class="app-version">${escapeHtml(app.version || '—')}</span></div>
     </article>`).join('');
   document.getElementById('appEmpty').hidden = filtered.length !== 0;
-  renderAdminItems();
 }
 
 function releaseVideoUrls() {
@@ -114,115 +105,14 @@ function renderVideos() {
   }).join('');
 }
 
-function renderAdminItems() {
-  const container = document.getElementById('adminItems');
-  const count = apps.length + videos.length;
-  document.getElementById('adminItemCount').textContent = `${count} адад`;
-  const appRows = apps.map(app => `<div class="admin-item"><span class="admin-item-icon">⌘</span><span class="admin-item-copy"><strong>${escapeHtml(app.name)}</strong><small>Барнома · ${escapeHtml(categoryNames[app.category] || categoryNames.other)}</small></span><button class="delete-button" type="button" data-type="app" data-id="${escapeHtml(app.id)}">Нест кардан</button></div>`);
-  const videoRows = videos.map(video => `<div class="admin-item"><span class="admin-item-icon">▷</span><span class="admin-item-copy"><strong>${escapeHtml(video.title)}</strong><small>Видео · ${Math.max(1, Math.round(video.size / (1024 * 1024)))} МБ</small></span><button class="delete-button" type="button" data-type="video" data-id="${escapeHtml(video.id)}">Нест кардан</button></div>`);
-  container.innerHTML = [...appRows, ...videoRows].join('') || '<div class="admin-empty">Ҳоло чизе нест.</div>';
-}
-
-function showToast(message) {
-  const toast = document.getElementById('toast');
-  toast.textContent = message;
-  toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
-}
-
-function toggleAdmin(forceOpen) {
-  const panel = document.getElementById('adminPanel');
-  const toggle = document.getElementById('adminToggle');
-  const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.hidden;
-  panel.hidden = !shouldOpen;
-  toggle.setAttribute('aria-expanded', String(shouldOpen));
-  if (shouldOpen) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
 document.getElementById('searchInput').addEventListener('input', renderApps);
 document.getElementById('categoryFilter').addEventListener('change', renderApps);
-document.getElementById('adminToggle').addEventListener('click', () => toggleAdmin());
-document.getElementById('adminClose').addEventListener('click', () => toggleAdmin(false));
-document.getElementById('videoFile').addEventListener('change', event => {
-  const file = event.target.files[0];
-  document.getElementById('selectedFileName').textContent = file ? file.name : 'Файл интихоб нашудааст';
-});
-
-document.getElementById('appForm').addEventListener('submit', event => {
-  event.preventDefault();
-  const formData = new FormData(event.currentTarget);
-  const name = String(formData.get('name') || '').trim();
-  const description = String(formData.get('description') || '').trim();
-  if (!name || !description) return;
-  apps.unshift({
-    id: `app-${crypto.randomUUID ? crypto.randomUUID() : Date.now()}`,
-    name,
-    version: String(formData.get('version') || '').trim(),
-    category: String(formData.get('category') || 'other'),
-    description,
-    location: String(formData.get('location') || '').trim()
-  });
-  persistApps();
-  event.currentTarget.reset();
-  renderApps();
-  showToast('Барнома ба феҳрист илова шуд.');
-});
-
-document.getElementById('videoForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const file = form.elements.video.files[0];
-  const title = form.elements.title.value.trim();
-  if (!file || !title) return;
-  if (!file.type.startsWith('video/')) {
-    showToast('Лутфан файли видео интихоб кунед.');
-    return;
-  }
-  if (file.size > MAX_VIDEO_BYTES) {
-    showToast('Андозаи видео аз маҳдудияти 100 МБ зиёд аст.');
-    return;
-  }
-  try {
-    await saveVideo({ id: `video-${crypto.randomUUID ? crypto.randomUUID() : Date.now()}`, title, type: file.type, size: file.size, blob: file, addedAt: new Date().toISOString() });
-    videos = await getVideos();
-    form.reset();
-    document.getElementById('selectedFileName').textContent = 'Файл интихоб нашудааст';
-    renderVideos();
-    renderAdminItems();
-    showToast('Видео дар ин браузер нигоҳ дошта шуд.');
-  } catch (error) {
-    showToast(error.message || 'Видео нигоҳ дошта нашуд.');
-  }
-});
-
-document.getElementById('adminItems').addEventListener('click', async event => {
-  const button = event.target.closest('[data-type][data-id]');
-  if (!button) return;
-  if (button.dataset.type === 'app') {
-    apps = apps.filter(app => app.id !== button.dataset.id);
-    persistApps();
-    renderApps();
-    showToast('Барнома аз феҳрист хориҷ шуд.');
-    return;
-  }
-  try {
-    await removeVideo(button.dataset.id);
-    videos = videos.filter(video => video.id !== button.dataset.id);
-    renderVideos();
-    renderAdminItems();
-    showToast('Видео аз браузер нест карда шуд.');
-  } catch (error) {
-    showToast(error.message || 'Видео нест карда нашуд.');
-  }
-});
 
 (async function initialize() {
   renderApps();
   try {
     videos = await getVideos();
     renderVideos();
-    renderAdminItems();
   } catch (error) {
     document.getElementById('videoEmpty').hidden = false;
     document.getElementById('videoEmpty').querySelector('h3').textContent = 'Нигоҳдории видео дастгирӣ намешавад';

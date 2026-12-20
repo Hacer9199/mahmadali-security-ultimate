@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SafeShield
 
-## Getting Started
+Феҳристи барномаҳо ва панели хусусии админ барои нигоҳдории файлҳои EXE.
 
-First, run the development server:
+## Оғози барнома
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Барномаро дар `http://localhost:3000` кушоед. Феҳрист дар `/` ва панели админ дар `/admin` ҷойгир аст.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Фаъол кардани панели админ
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+API-и админ бе калиди махфӣ баста мемонад. Калиди тасодуфии ҳадди ақал 32-аломатӣ созед:
 
-## Learn More
+```bash
+node -p "require('node:crypto').randomBytes(32).toString('hex')"
+```
 
-To learn more about Next.js, take a look at the following resources:
+Дар файли `.env.local` дар решаи лоиҳа ин тағйирёбандаро илова кунед ва арзиши фармони болоиро гузоред:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```dotenv
+UPLOAD_ADMIN_TOKEN=калиди_махфии_тасодуфии_шумо
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Серверро аз нав оғоз кунед, `/admin`-ро кушоед ва ҳамон калидро ворид карда, «Кушодани рӯйхат»-ро пахш кунед. Калидро дар коди лоиҳа ҷой надиҳед ё ба дигарон нафиристед; `.env.local` аз Git хориҷ аст. Барои сервери нашршуда `UPLOAD_ADMIN_TOKEN`-ро дар танзимоти муҳитии сервер муайян кунед.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Файлҳои қабулшуда ва маълумоти онҳо дар `data/uploads` нигоҳ дошта мешаванд. Боркунии файл ба диск ҷараёнӣ иҷро мешавад ва API файлҳои `.exe`-и то 4 ГБ-ро қабул мекунад; танҳо сарлавҳаи маъмули EXE санҷида мешавад, на вирусҳо. Барои нашр муҳити серверӣ бо нигоҳдории доимии диск ва фазои кофӣ истифода кунед; маҳдудияти reverse proxy ё провайдери хостинг низ бояд ҳадди ақал 4 ГБ бошад. Файлҳои ношиносро иҷро накунед.
