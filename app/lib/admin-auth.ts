@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -11,19 +12,31 @@ type AdminSession = { nonce: string; expiresAt: number };
 const revokedSessionsFile = path.join(process.cwd(), "data", "admin-session-revocations.json");
 let revocationQueue: Promise<void> = Promise.resolve();
 
+function getServerSetting(name: string) {
+  try {
+    const bindings = getCloudflareContext().env as unknown as Record<string, unknown>;
+    const value = bindings[name];
+    if (typeof value === "string") return value;
+  } catch {
+    // Local Node.js runs use process.env instead of Cloudflare bindings.
+  }
+
+  return process.env[name];
+}
+
 function getAdminPassword() {
-  const password = process.env.ADMIN_PASSWORD;
+  const password = getServerSetting("ADMIN_PASSWORD");
   if (password !== undefined) return password.length >= ADMIN_PASSWORD_MIN_LENGTH ? password : null;
 
-  const legacyToken = process.env.UPLOAD_ADMIN_TOKEN;
+  const legacyToken = getServerSetting("UPLOAD_ADMIN_TOKEN");
   return legacyToken && legacyToken.length >= 32 ? legacyToken : null;
 }
 
 function getAdminSessionSecret() {
-  const sessionSecret = process.env.ADMIN_SESSION_SECRET;
+  const sessionSecret = getServerSetting("ADMIN_SESSION_SECRET");
   if (sessionSecret !== undefined) return sessionSecret.length >= 32 ? sessionSecret : null;
 
-  const legacyToken = process.env.UPLOAD_ADMIN_TOKEN;
+  const legacyToken = getServerSetting("UPLOAD_ADMIN_TOKEN");
   return legacyToken && legacyToken.length >= 32 ? legacyToken : null;
 }
 
