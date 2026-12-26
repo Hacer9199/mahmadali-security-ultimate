@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+import { socialPlatforms, type SocialLink } from "./social-links";
 
 type Category = "security" | "utility" | "office" | "media";
 
@@ -45,6 +46,9 @@ export default function PublicCatalog() {
   const [publishedPosts, setPublishedPosts] = useState<PublishedPost[]>([]);
   const [postsLoading, setPostsLoading] = useState(true);
   const [postsError, setPostsError] = useState("");
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
+  const [socialLinksLoading, setSocialLinksLoading] = useState(true);
+  const [socialLinksError, setSocialLinksError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -65,6 +69,25 @@ export default function PublicCatalog() {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/social-links", { cache: "no-store" })
+      .then(async (response) => {
+        const result = (await response.json()) as { links?: SocialLink[]; error?: string };
+        if (!response.ok) throw new Error(result.error ?? "Шабакаҳои иҷтимоӣ дастрас нестанд.");
+        if (active) setSocialLinks(result.links ?? []);
+      })
+      .catch((error: unknown) => {
+        if (active) setSocialLinksError(error instanceof Error ? error.message : "Сервер дастрас нест.");
+      })
+      .finally(() => {
+        if (active) setSocialLinksLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const visiblePrograms = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     return programs.filter((program) => {
@@ -78,13 +101,14 @@ export default function PublicCatalog() {
   return (
     <main className="public-shell">
       <header className="public-topbar">
-        <Link className="public-brand" href="/" aria-label="SafeShield — саҳифаи асосӣ">
-          <span className="public-brand-mark" aria-hidden="true">S</span>
-          <span>Safe<span>Shield</span></span>
+        <Link className="public-brand" href="/" aria-label="MAHMADALI SECURITY ULTIMATE — саҳифаи асосӣ">
+          <span className="public-brand-mark" aria-hidden="true">MS</span>
+          <span className="brand-name">MAHMADALI <span>SECURITY ULTIMATE</span></span>
         </Link>
         <nav className="public-nav" aria-label="Навигатсия">
           <a href="#library">Феҳрист</a>
           <a href="#posts">Постҳо</a>
+          <a href="#social">Шабакаҳо</a>
           <a href="#safety">Амният</a>
           <Link className="public-admin-link" href="/admin">Панели админ <span aria-hidden="true">↗</span></Link>
         </nav>
@@ -189,12 +213,48 @@ export default function PublicCatalog() {
         )}
       </section>
 
+      <section className="public-social" id="social" aria-labelledby="social-title">
+        <div className="public-section-heading">
+          <div>
+            <p className="public-eyebrow">ПАЙВАНДҲОИ МО</p>
+            <h2 id="social-title">Шабакаҳои <span>иҷтимоӣ.</span></h2>
+          </div>
+          <p>Аз саҳифаҳои расмии мо хабар гиред ва пайгирӣ кунед.</p>
+        </div>
+        {socialLinksLoading ? (
+          <div className="social-links-empty" role="status">Пайвандҳо бор шуда истодаанд…</div>
+        ) : socialLinksError ? (
+          <div className="social-links-empty" role="alert">{socialLinksError}</div>
+        ) : socialLinks.length === 0 ? (
+          <div className="social-links-empty">Шабакаҳои иҷтимоӣ ҳоло танзим нашудаанд.</div>
+        ) : (
+          <div className="public-social-grid">
+            {socialLinks.map((link) => {
+              const platform = socialPlatforms.find(({ id }) => id === link.id);
+              if (!platform) return null;
+              return (
+                <article className="public-social-card" key={link.id}>
+                  <span className={`social-platform-mark social-platform-mark--${platform.className}`} aria-hidden="true">{platform.mark}</span>
+                  <div className="public-social-copy">
+                    <h3>{platform.name}</h3>
+                    <p>{link.username}</p>
+                  </div>
+                  <a href={link.url} target="_blank" rel="noopener noreferrer" aria-label={`${platform.name} — ${link.username}`}>
+                    Кушодан <span aria-hidden="true">↗</span>
+                  </a>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       <section className="public-safety" id="safety">
         <span className="public-safety-icon" aria-hidden="true">✓</span>
         <div><p className="public-eyebrow">АМНИЯТ АЗ ЭЪТИМОД ОҒОЗ МЕШАВАД</p><h2>Маълумоти худро <span>бодиққат</span> идора кунед.</h2><p>Феҳрист худкор дискҳои компютерро намесанҷад. Танҳо маълумоти интихобшуда нишон дода мешавад.</p></div>
       </section>
 
-      <footer className="public-footer"><span>© 2026 SafeShield</span><span>Феҳристи нармафзори муфид</span></footer>
+      <footer className="public-footer"><span>© 2026 MAHMADALI SECURITY ULTIMATE</span><span>Феҳристи нармафзори муфид</span></footer>
     </main>
   );
 }

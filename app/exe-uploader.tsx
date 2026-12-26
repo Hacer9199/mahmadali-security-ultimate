@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
+import { uploadFileInChunks } from "./lib/chunked-upload-client";
 
 type UploadedProgram = {
   id: string;
@@ -92,17 +93,23 @@ export default function ExeUploader() {
     setIsUploading(true);
     setMessage(null);
     try {
-      const query = new URLSearchParams({ filename: selectedFile.name });
-      const response = await fetch(`/api/uploads?${query}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/octet-stream",
-        },
-        credentials: "same-origin",
-        body: selectedFile,
+      const chunked = await uploadFileInChunks(selectedFile, { kind: "exe" }, (uploaded, total) => {
+        setMessage({ text: `Боркунӣ: ${Math.floor((uploaded / total) * 100)}%`, error: false });
       });
-      const result = (await response.json()) as ApiResponse;
-      if (!response.ok) throw new Error(result.error ?? "Файлро бор кардан нашуд.");
+      let result: ApiResponse;
+      if (chunked) {
+        result = chunked as ApiResponse;
+      } else {
+        const query = new URLSearchParams({ filename: selectedFile.name });
+        const response = await fetch(`/api/uploads?${query}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/octet-stream" },
+          credentials: "same-origin",
+          body: selectedFile,
+        });
+        result = (await response.json()) as ApiResponse;
+        if (!response.ok) throw new Error(result.error ?? "Файлро бор кардан нашуд.");
+      }
       if (result.file) setUploads((current) => [result.file!, ...current]);
       setSelectedFile(null);
       setMessage({ text: "Файл бо муваффақият ба нигоҳдории хусусии сервер бор шуд.", error: false });
@@ -118,9 +125,9 @@ export default function ExeUploader() {
   return (
     <main className="site-shell">
       <header className="topbar">
-        <Link className="brand" href="/" aria-label="SafeShield — саҳифаи асосӣ">
-          <span className="brand-mark" aria-hidden="true">S</span>
-          <span>Safe<span>Shield</span></span>
+        <Link className="brand" href="/" aria-label="MAHMADALI SECURITY ULTIMATE — саҳифаи асосӣ">
+          <span className="brand-mark" aria-hidden="true">MS</span>
+          <span className="brand-name">MAHMADALI <span>SECURITY ULTIMATE</span></span>
         </Link>
         <span className="topbar-label"><span className="status-dot" /> Панели идоракунӣ</span>
       </header>
@@ -222,7 +229,7 @@ export default function ExeUploader() {
                 <div className="file-info">
                   <h3>{file.name}</h3>
                   <p>{formatBytes(file.size)} <span>·</span> {new Date(file.createdAt).toLocaleString("tg-TJ")}</p>
-                  <code>SHA-256: {file.sha256}</code>
+                  {file.sha256 ? <code>SHA-256: {file.sha256}</code> : <code>SHA-256 барои қисм-қисм боршуда ҳисоб нашудааст.</code>}
                 </div>
                 <span className="stored-badge">Дар сервер</span>
               </article>
@@ -232,7 +239,7 @@ export default function ExeUploader() {
       </section>
 
       <footer className="footer">
-        <span>© 2026 SafeShield</span>
+        <span>© 2026 MAHMADALI SECURITY ULTIMATE</span>
         <span>Нигоҳдории бехатари файлҳо</span>
       </footer>
     </main>

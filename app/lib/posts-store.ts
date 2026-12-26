@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { getCloudflareStorage } from "./cloudflare-storage";
 
 export type PostStatus = "draft" | "published";
 
@@ -77,6 +78,32 @@ async function mutatePosts<T>(change: (posts: StoredPost[]) => { posts: StoredPo
 }
 
 export async function listPosts() {
+  const storage = await getCloudflareStorage();
+  if (storage) {
+    const { results } = await storage.db.prepare(
+      "SELECT id, title, body, status, image_json, attachment_json, created_at, updated_at FROM posts ORDER BY created_at DESC",
+    ).all<{
+      id: string;
+      title: string;
+      body: string;
+      status: PostStatus;
+      image_json: string | null;
+      attachment_json: string | null;
+      created_at: string;
+      updated_at: string;
+    }>();
+    return results.map((post) => ({
+      id: post.id,
+      title: post.title,
+      body: post.body,
+      status: post.status,
+      image: post.image_json ? JSON.parse(post.image_json) as StoredMedia : undefined,
+      attachment: post.attachment_json ? JSON.parse(post.attachment_json) as StoredMedia : undefined,
+      createdAt: post.created_at,
+      updatedAt: post.updated_at,
+    }));
+  }
+
   try {
     const value: unknown = JSON.parse(await readFile(postsFile, "utf8"));
     if (!Array.isArray(value)) throw new Error("Stored posts have an invalid format.");
@@ -94,10 +121,28 @@ export async function findPost(id: string) {
 export async function createPost(input: PostInput) {
   const now = new Date().toISOString();
   const post: StoredPost = { ...input, id: randomUUID(), createdAt: now, updatedAt: now };
+  const storage = await getCloudflareStorage();
+  if (storage) {
+    await storage.db.prepare(
+      "INSERT INTO posts (id, title, body, status, image_json, attachment_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind(post.id, post.title, post.body, post.status, post.image ? JSON.stringify(post.image) : null, post.attachment ? JSON.stringify(post.attachment) : null, post.createdAt, post.updatedAt).run();
+    return post;
+  }
   return mutatePosts((posts) => ({ posts: [post, ...posts], result: post }));
 }
 
 export async function updatePost(id: string, input: Partial<PostInput>) {
+  const storage = await getCloudflareStorage();
+  if (storage) {
+    const existing = await findPost(id);
+    if (!existing) return null;
+    const updated: StoredPost = { ...existing, ...input, updatedAt: new Date().toISOString() };
+    await storage.db.prepare(
+      "UPDATE posts SET title = ?, body = ?, status = ?, image_json = ?, attachment_json = ?, updated_at = ? WHERE id = ?",
+    ).bind(updated.title, updated.body, updated.status, updated.image ? JSON.stringify(updated.image) : null, updated.attachment ? JSON.stringify(updated.attachment) : null, updated.updatedAt, id).run();
+    return updated;
+  }
+
   return mutatePosts((posts) => {
     const index = posts.findIndex((post) => post.id === id);
     if (index < 0) return { posts, result: null };
@@ -110,6 +155,14 @@ export async function updatePost(id: string, input: Partial<PostInput>) {
 }
 
 export async function deletePost(id: string) {
+  const storage = await getCloudflareStorage();
+  if (storage) {
+    const existing = await findPost(id);
+    if (!existing) return null;
+    await storage.db.prepare("DELETE FROM posts WHERE id = ?").bind(id).run();
+    return existing;
+  }
+
   return mutatePosts((posts) => {
     const removed = posts.find((post) => post.id === id) ?? null;
     return { posts: posts.filter((post) => post.id !== id), result: removed };
@@ -142,6 +195,11 @@ export async function storeMedia(file: File, kind: StoredMedia["kind"]): Promise
     extension,
     size: bytes.length,
   };
+  const storage = await getCloudflareStorage();
+  if (storage) {
+    await storage.media.put(`content-media/${asset.id}.${extension}`, bytes, { httpMetadata: { contentType: mimeType } });
+    return asset;
+  }
   await mkdir(mediaDirectory, { recursive: true });
   await writeFile(path.join(mediaDirectory, `${id}.${extension}`), bytes, { flag: "wx" });
   return asset;
@@ -150,6 +208,12 @@ export async function storeMedia(file: File, kind: StoredMedia["kind"]): Promise
 export async function readMedia(asset: StoredMedia) {
   if (!/^[\da-f-]{36}$/i.test(asset.id) || !/^[a-z\d]{1,10}$/i.test(asset.extension)) {
     throw new Error("Stored media reference is invalid.");
+  }
+  const storage = await getCloudflareStorage();
+  if (storage) {
+    const object = await storage.media.get(`content-media/${asset.id}.${asset.extension}`);
+    if (!object) throw new Error("Stored media object was not found.");
+    return new Uint8Array(await object.arrayBuffer());
   }
   return readFile(path.join(mediaDirectory, `${asset.id}.${asset.extension}`));
 }
@@ -163,8 +227,13 @@ export async function removeUnreferencedMedia(candidates: Array<StoredMedia | un
   await Promise.all(
     candidates
       .filter((asset): asset is StoredMedia => asset !== undefined && !referencedIds.has(asset.id))
-      .map((asset) => {
+      .map(async (asset) => {
         if (!/^[\da-f-]{36}$/i.test(asset.id) || !/^[a-z\d]{1,10}$/i.test(asset.extension)) return Promise.resolve();
+        const storage = await getCloudflareStorage();
+        if (storage) {
+          await storage.media.delete(`content-media/${asset.id}.${asset.extension}`);
+          return;
+        }
         return unlink(path.join(mediaDirectory, `${asset.id}.${asset.extension}`)).catch((error: NodeJS.ErrnoException) => {
           if (error.code !== "ENOENT") throw error;
         });

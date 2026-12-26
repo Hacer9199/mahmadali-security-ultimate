@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SafeShield | Феҳристи нармафзор",
-  description: "Феҳристи нармафзори SafeShield ва маълумоти муфид оид ба амнияти рақамӣ.",
+  title: "MAHMADALI SECURITY ULTIMATE | Феҳристи нармафзор",
+  description: "Феҳристи нармафзор ва маълумоти муфид оид ба амнияти рақамӣ аз MAHMADALI SECURITY ULTIMATE.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

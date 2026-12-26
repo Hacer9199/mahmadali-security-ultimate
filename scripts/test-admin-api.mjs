@@ -63,6 +63,20 @@ async function run() {
   assert.equal(invalidLogin.status, 303);
   assert.match(invalidLogin.headers.get("location") ?? "", /login=invalid/);
 
+  const proxiedLoginForm = new FormData();
+  proxiedLoginForm.set("key", token);
+  const proxiedLogin = await send("/api/admin/session", {
+    method: "POST",
+    headers: {
+      Origin: "https://site.example",
+      "X-Forwarded-Host": "site.example",
+      "X-Forwarded-Proto": "https",
+    },
+    body: proxiedLoginForm,
+  }, false);
+  assert.equal(proxiedLogin.status, 303, "same-origin login behind a reverse proxy should be accepted");
+  assert.equal(proxiedLogin.headers.get("location"), "/admin?login=success", "login redirects should stay on the public host");
+
   const loginForm = new FormData();
   loginForm.set("key", token);
   const login = await send("/api/admin/session", { method: "POST", body: loginForm }, false);

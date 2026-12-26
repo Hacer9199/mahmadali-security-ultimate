@@ -15,7 +15,13 @@
 
 # next.js
 /.next/
+/.open-next/
+/.wrangler/
+/.dev.vars
 /out/
+/public/index.html
+/public/home.js
+/public/home.css
 
 # production
 /build
@@ -23,7 +29,10 @@
 # uploaded executable files and their metadata
 /data/uploads/
 /data/posts.json
+/data/social-links.json
 /data/content-media/
+/data/videos.json
+/data/video-media/
 
 # misc
 .DS_Store

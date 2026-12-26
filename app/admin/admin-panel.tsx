@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import ContentManager from "./content-manager";
+import SocialLinksManager from "./social-links-manager";
+import VideoManager from "./video-manager";
 import ExeUploader from "../exe-uploader";
 
 type SessionStatus = "loading" | "authenticated" | "anonymous" | "error";
@@ -57,7 +59,10 @@ export default function AdminPanel() {
   if (status === "error") {
     return (
       <main className="site-shell admin-login">
-        <Link className="brand" href="/">Safe<span>Shield</span></Link>
+        <Link className="brand" href="/" aria-label="MAHMADALI SECURITY ULTIMATE — саҳифаи асосӣ">
+          <span className="brand-mark" aria-hidden="true">MS</span>
+          <span className="brand-name">MAHMADALI <span>SECURITY ULTIMATE</span></span>
+        </Link>
         <p className="feedback feedback-error" role="alert">{message}</p>
         <button className="button button-secondary" type="button" onClick={() => window.location.reload()}>Аз нав санҷидан</button>
       </main>
@@ -68,9 +73,9 @@ export default function AdminPanel() {
     return (
       <main className="site-shell admin-login">
         <header className="topbar">
-          <Link className="brand" href="/" aria-label="SafeShield — саҳифаи асосӣ">
-            <span className="brand-mark" aria-hidden="true">S</span>
-            <span>Safe<span>Shield</span></span>
+          <Link className="brand" href="/" aria-label="MAHMADALI SECURITY ULTIMATE — саҳифаи асосӣ">
+            <span className="brand-mark" aria-hidden="true">MS</span>
+            <span className="brand-name">MAHMADALI <span>SECURITY ULTIMATE</span></span>
           </Link>
           <span className="topbar-label">Воридшавии админ</span>
         </header>
@@ -93,9 +98,9 @@ export default function AdminPanel() {
   return (
     <>
       <div className="site-shell admin-session-toolbar">
-        <Link className="brand" href="/" aria-label="SafeShield — саҳифаи асосӣ">
-          <span className="brand-mark" aria-hidden="true">S</span>
-          <span>Safe<span>Shield</span></span>
+        <Link className="brand" href="/" aria-label="MAHMADALI SECURITY ULTIMATE — саҳифаи асосӣ">
+          <span className="brand-mark" aria-hidden="true">MS</span>
+          <span className="brand-name">MAHMADALI <span>SECURITY ULTIMATE</span></span>
         </Link>
         <div className="admin-session-actions">
           <span className="topbar-label"><span className="status-dot" /> Админ ворид шудааст</span>
@@ -104,6 +109,8 @@ export default function AdminPanel() {
       </div>
       {message && <p className="site-shell feedback feedback-success" role="status">{message}</p>}
       <ContentManager />
+      <VideoManager />
+      <SocialLinksManager />
       <ExeUploader />
     </>
   );

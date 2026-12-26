@@ -8,11 +8,10 @@ import {
   verifyAdminKey,
 } from "../../../lib/admin-auth";
 
-function redirectToAdmin(request: Request, result: string) {
-  const location = new URL(`/admin?login=${result}`, request.url);
+function redirectToAdmin(result: string) {
   return new Response(null, {
     status: 303,
-    headers: { Location: location.toString(), "Cache-Control": "no-store" },
+    headers: { Location: `/admin?login=${result}`, "Cache-Control": "no-store" },
   });
 }
 
@@ -27,7 +26,7 @@ export async function POST(request: Request) {
   if (!isSameOriginMutation(request)) {
     return Response.json({ error: "Дархост бояд аз ҳамин сайт фиристода шавад." }, { status: 403 });
   }
-  if (!isAdminConfigured()) return redirectToAdmin(request, "configuration");
+  if (!isAdminConfigured()) return redirectToAdmin("configuration");
 
   let formData: FormData;
   try {
@@ -37,10 +36,10 @@ export async function POST(request: Request) {
   }
 
   const key = formData.get("key");
-  if (typeof key !== "string" || !verifyAdminKey(key)) return redirectToAdmin(request, "invalid");
+  if (typeof key !== "string" || !verifyAdminKey(key)) return redirectToAdmin("invalid");
 
   const headers = new Headers({
-    Location: new URL("/admin?login=success", request.url).toString(),
+    Location: "/admin?login=success",
     "Cache-Control": "no-store",
     "Set-Cookie": adminSessionCookie(createAdminSession(), ADMIN_SESSION_MAX_AGE),
   });

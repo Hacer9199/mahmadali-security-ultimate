@@ -2,95 +2,103 @@
 <html lang="tg">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#071a2b">
-  <meta name="description" content="SafeShield — феҳристи нармафзор ва видеоҳои санҷидашуда.">
-  <title>SafeShield — амнияти рақамӣ</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11100e">
+  <meta name="description" content="MAHMADALI SECURITY ULTIMATE — феҳристи нармафзор, постҳо ва шабакаҳои иҷтимоӣ.">
+  <title>MAHMADALI SECURITY ULTIMATE</title>
+  <link rel="stylesheet" href="/home.css">
+  <script>
+    if (location.protocol === "file:") location.replace("http://localhost:3000/");
+  </script>
+  <script src="/home.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#home" aria-label="SafeShield — саҳифаи асосӣ">
-      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 27 7v8c0 7.1-4.7 12-11 14C9.7 27 5 22.1 5 15V7l11-4Z"/><path d="m11.5 15.8 3 3 6-6.5"/></svg></span>
-      <span class="brand-name">safe<span>shield</span></span>
-    </a>
-    <nav class="main-nav" aria-label="Навигатсия">
-      <a href="#home">Асосӣ</a>
-      <a href="#library">Феҳрист</a>
-      <a href="#videos">Видеоҳо</a>
-    </nav>
-    <a class="admin-open" href="/admin">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5.5c0 5.2-3.4 8.8-8 10.5-4.6-1.7-8-5.3-8-10.5V6l8-3Z"/><path d="M9 12h6M12 9v6"/></svg>
-      <span>Панели админ</span>
-    </a>
-  </header>
+  <main class="home-shell">
+    <header class="home-header">
+      <a class="home-brand" href="/" aria-label="MAHMADALI SECURITY ULTIMATE — саҳифаи асосӣ">
+        <span class="home-brand-mark" aria-hidden="true">MS</span>
+        <span>MAHMADALI <strong>SECURITY ULTIMATE</strong></span>
+      </a>
+      <nav class="home-nav" aria-label="Навигатсия">
+        <a href="#library">Феҳрист</a>
+        <a href="#videos">Видеоҳо</a>
+        <a href="/videos">Ҳамаи видеоҳо</a>
+        <a href="#posts">Постҳо</a>
+        <a href="#social">Шабакаҳо</a>
+        <a class="home-admin-link" href="/admin">Панели админ <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
 
-  <main>
-    <section class="hero" id="home">
-      <div class="hero-grid" aria-hidden="true"></div>
-      <div class="hero-content">
-        <div class="eyebrow"><span class="pulse-dot"></span> ФЕҲРИСТИ МАРКАЗОНИДА</div>
-        <h1>Муҳофизати<br>рақамии <span>боэътимод.</span></h1>
-        <p class="hero-copy">Нармафзорро пайдо кунед, маълумоти муфидро бинед ва видеоҳои омӯзиширо дар як ҷо тамошо кунед.</p>
-        <a class="hero-cta" href="#library">Дидани феҳрист <span aria-hidden="true">↗</span></a>
+    <section class="home-hero">
+      <div class="home-hero-copy">
+        <p class="home-eyebrow">ФЕҲРИСТИ МАРКАЗОНИДА</p>
+        <h1>Муҳофизати рақамии <span>боэътимод.</span></h1>
+        <p class="home-hero-description">Нармафзори муфидро пайдо кунед ва маълумоти муҳимро дар як ҷо бинед.</p>
+        <a class="home-hero-button" href="#library">Дидани феҳрист <span aria-hidden="true">↓</span></a>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-        <div class="shield-illustration"><div class="shield-glow"></div><svg viewBox="0 0 150 170"><path class="shield-outer" d="M75 8 136 30v45c0 39-25.7 67.5-61 83C39.7 142.5 14 114 14 75V30L75 8Z"/><path class="shield-inner" d="m49 78 17 17 36-39"/></svg><span class="shield-spark spark-a">✦</span><span class="shield-spark spark-b">✧</span></div>
-        <div class="floating-tag"><span class="tag-check">✓</span><span><b>Муҳофизат</b><small>ҳамеша фаъол</small></span></div>
-      </div>
-      <div class="hero-bottom"><span>МАЪЛУМОТИ ШУМО — ДАР НАЗДИ ШУМО</span><span class="hero-line"></span><span>SAFE · SIMPLE · SECURE</span></div>
+      <div class="home-shield" aria-hidden="true">✓</div>
     </section>
 
-    <section class="stats-strip" aria-label="Омори феҳрист">
-      <div class="stat-item"><span class="stat-icon icon-green">⌘</span><span><strong id="appCount">0</strong><small>барнома дар феҳрист</small></span></div>
-      <div class="stat-divider"></div>
-      <div class="stat-item"><span class="stat-icon icon-blue">▷</span><span><strong id="videoCount">0</strong><small>видеои омӯзишӣ</small></span></div>
-      <div class="stat-divider"></div>
-      <div class="stat-item"><span class="stat-icon icon-amber">✦</span><span><strong>100%</strong><small>идоракунӣ дар браузер</small></span></div>
-      <div class="stats-note"><span class="status-led"></span> Бехатарӣ аз интихоби шумо оғоз мешавад</div>
+    <section class="home-stats" aria-label="Омори феҳрист">
+      <div><strong id="program-count">0</strong><span>барнома дар феҳрист</span></div>
+      <div><strong>100%</strong><span>интихоб аз ҷониби шумо</span></div>
+      <p><span class="home-status-dot"></span> Бехатарӣ аз интихоби шумо оғоз мешавад</p>
     </section>
 
-    <section class="content-section library-section" id="library">
-      <div class="section-heading">
-        <div><div class="section-kicker">ФЕҲРИСТИ НАРМАФЗОР</div><h2>Ҳама чиз дар <span>як ҷо.</span></h2></div>
+    <section class="home-section" id="library">
+      <div class="home-section-heading">
+        <div><p class="home-eyebrow">ФЕҲРИСТИ НАРМАФЗОР</p><h2>Ҳама чиз дар <span>як ҷо.</span></h2></div>
         <p>Барномаҳои муҳимро ҷустуҷӯ ва аз рӯи гурӯҳ интихоб кунед.</p>
       </div>
-      <div class="library-toolbar">
-        <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="searchInput" type="search" placeholder="Ҷустуҷӯи барнома..." autocomplete="off"><kbd>⌕</kbd></label>
-        <label class="filter-label" for="categoryFilter">Гурӯҳ:</label>
-        <select id="categoryFilter" class="category-select">
-          <option value="all">Ҳамаи гурӯҳҳо</option>
-          <option value="security">Амният</option>
-          <option value="utility">Воситаҳо</option>
-          <option value="office">Идора</option>
-          <option value="media">Мултимедиа</option>
-          <option value="other">Дигар</option>
-        </select>
+      <div class="home-toolbar">
+        <label class="home-search"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Ҷустуҷӯи барнома..." autocomplete="off" aria-label="Ҷустуҷӯи барнома"></label>
+        <label class="home-filter">Гурӯҳ:
+          <select id="category-filter" aria-label="Филтр аз рӯи гурӯҳ">
+            <option value="all">Ҳамаи гурӯҳҳо</option>
+            <option value="security">Амният</option>
+            <option value="utility">Воситаҳо</option>
+            <option value="office">Идора</option>
+            <option value="media">Мултимедиа</option>
+          </select>
+        </label>
       </div>
-      <div class="app-grid" id="appGrid" aria-live="polite"></div>
-      <div class="empty-state" id="appEmpty" hidden><span class="empty-icon">⌕</span><h3>Натиҷа ёфт нашуд</h3><p>Калимаи ҷустуҷӯ ё гурӯҳи дигарро санҷед.</p></div>
-      <p class="library-footnote"><span>ⓘ</span> Ин феҳрист худкор дискҳои компютерро намесанҷад. Админ танҳо маълумоти барномаҳои интихобкардаашро илова мекунад.</p>
+      <div class="home-program-grid" id="program-grid" aria-live="polite"></div>
+      <div class="home-empty" id="program-empty" hidden role="status">Барнома ёфт нашуд. Калимаи ҷустуҷӯ ё гурӯҳи дигарро санҷед.</div>
     </section>
 
-    <section class="video-section" id="videos">
-      <div class="video-section-inner">
-        <div class="section-heading video-heading">
-          <div><div class="section-kicker">ДОНИШИ РАҚАМӢ</div><h2>Бинед. <span>Огоҳ шавед.</span></h2></div>
-          <p>Видеоҳои омӯзишӣ оид ба истифодаи бехатари компютер.</p>
-        </div>
-        <div class="video-grid" id="videoGrid" aria-live="polite"></div>
-        <div class="video-empty" id="videoEmpty"><div class="video-empty-icon">▷</div><div><h3>Видеоҳо ҳоло илова нашудаанд</h3><p>Админ метавонад видеоҳои омӯзиширо аз дастгоҳ интихоб карда бор кунад.</p></div></div>
+    <section class="home-section" id="videos" aria-labelledby="videos-heading">
+      <div class="home-section-heading">
+        <div><p class="home-eyebrow">ВИДЕОҲОИ ОХИРИН</p><h2 id="videos-heading">Бинед ва <span>омӯзед.</span></h2></div>
+        <a class="home-video-all" href="/videos">Ҳамаи видеоҳо <span aria-hidden="true">↗</span></a>
       </div>
+      <div class="home-empty" id="videos-status" role="status">Видеоҳо бор шуда истодаанд…</div>
+      <div class="home-video-grid" id="videos-grid"></div>
     </section>
 
-    <section class="safety-banner"><div class="safety-icon"><svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3 36 9v12c0 10-6.8 17.5-16 21C10.8 38.5 4 31 4 21V9l16-6Z"/><path d="m13 21 5 5 10-11"/></svg></div><div><div class="section-kicker">АМНИЯТ АЗ ЭЪТИМОД ОҒОЗ МЕШАВАД</div><h2>Маълумоти худро <span>бодиққат</span> идора кунед.</h2><p>Файлҳои дастгоҳ танҳо бо интихоби бевоситаи шумо ворид мешаванд. Рӯйхат ё боркунии худкори дискҳо вуҷуд надорад.</p></div><span class="banner-decoration" aria-hidden="true">S</span></section>
+    <section class="home-section" id="posts" aria-labelledby="posts-heading">
+      <div class="home-section-heading">
+        <div><p class="home-eyebrow">НАШРИ АДМИН</p><h2 id="posts-heading">Хабарҳо ва <span>маълумот.</span></h2></div>
+        <p>Постҳои нашршуда аз сервер гирифта мешаванд ва барои ҳамаи меҳмонон дастрасанд.</p>
+      </div>
+      <div class="home-empty" id="posts-status" role="status">Постҳои нашршуда бор шуда истодаанд…</div>
+      <div class="home-post-grid" id="posts-grid"></div>
+    </section>
+
+    <section class="home-section" id="social" aria-labelledby="social-heading">
+      <div class="home-section-heading">
+        <div><p class="home-eyebrow">ПАЙВАНДҲОИ МО</p><h2 id="social-heading">Шабакаҳои <span>иҷтимоӣ.</span></h2></div>
+        <p>Аз саҳифаҳои расмии мо хабар гиред ва пайгирӣ кунед.</p>
+      </div>
+      <div class="home-empty" id="social-status" role="status">Пайвандҳо бор шуда истодаанд…</div>
+      <div class="home-social-grid" id="social-grid"></div>
+    </section>
+
+    <section class="home-safety" id="safety">
+      <span class="home-safety-mark" aria-hidden="true">✓</span>
+      <div><p class="home-eyebrow">АМНИЯТ АЗ ЭЪТИМОД ОҒОЗ МЕШАВАД</p><h2>Маълумоти худро <span>бодиққат</span> идора кунед.</h2><p>Феҳрист худкор дискҳои компютерро намесанҷад. Танҳо маълумоти интихобшуда нишон дода мешавад.</p></div>
+    </section>
+
+    <footer class="home-footer"><span>© 2026 MAHMADALI SECURITY ULTIMATE</span><a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Ба боло ↑</a></footer>
   </main>
-
-  <footer class="footer"><a class="brand footer-brand" href="#home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 27 7v8c0 7.1-4.7 12-11 14C9.7 27 5 22.1 5 15V7l11-4Z"/><path d="m11.5 15.8 3 3 6-6.5"/></svg></span><span class="brand-name">safe<span>shield</span></span></a><span>Воситаи намоишӣ барои феҳристи нармафзор ва видео.</span><a href="#home">Ба боло ↑</a></footer>
 </body>
 </html>
