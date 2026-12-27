@@ -13,6 +13,8 @@ import {
   validateUploadMetadata,
   writeUploadRecord,
   uploadsDirectory,
+  getUploadsBucket,
+  uploadTransport,
 } from "../../lib/uploads-store";
 
 class UploadTooLargeError extends Error {}
@@ -34,7 +36,7 @@ export async function GET(request: Request) {
 
   try {
     const files = await listUploads();
-    return Response.json({ files }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ files, uploadTransport: uploadTransport() }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return Response.json({ files: [] }, { headers: { "Cache-Control": "no-store" } });
@@ -48,6 +50,9 @@ export async function POST(request: Request) {
   if (authError) return authError;
   if (!isSameOriginMutation(request)) {
     return Response.json({ error: "Дархост бояд аз ҳамин сайт фиристода шавад." }, { status: 403 });
+  }
+  if (getUploadsBucket()) {
+    return Response.json({ error: "Барои Cloudflare файлро аз формаи Admin бо боркунии қисм-қисм фиристед." }, { status: 409 });
   }
 
   const contentLengthHeader = request.headers.get("content-length");
@@ -135,6 +140,7 @@ export async function POST(request: Request) {
     if (error instanceof UploadTooLargeError) {
       return Response.json({ error: "Андозаи файл набояд аз 4 ГБ зиёд бошад." }, { status: 413 });
     }
+    console.error("Failed to save uploaded EXE to local storage.", error);
     return Response.json({ error: "Файлро дар нигоҳдории сервер сабт кардан нашуд." }, { status: 500 });
   }
 }

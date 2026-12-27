@@ -12,6 +12,21 @@ type AdminSession = { nonce: string; expiresAt: number };
 const revokedSessionsFile = path.join(process.cwd(), "data", "admin-session-revocations.json");
 let revocationQueue: Promise<void> = Promise.resolve();
 
+type RevocationBucket = {
+  get(key: string): Promise<unknown>;
+  put(key: string, value: string, options?: unknown): Promise<unknown>;
+};
+
+function getRevocationBucket() {
+  try {
+    const env = getCloudflareContext().env as unknown as Record<string, unknown>;
+    const bucket = env.UPLOADS;
+    return bucket && typeof bucket === "object" ? bucket as RevocationBucket : null;
+  } catch {
+    return null;
+  }
+}
+
 function getServerSetting(name: string) {
   try {
     const bindings = getCloudflareContext().env as unknown as Record<string, unknown>;
@@ -167,6 +182,15 @@ export async function isAdminRequest(request: Request) {
   const session = getAdminSession(request);
   if (!session) return false;
 
+  const bucket = getRevocationBucket();
+  if (bucket) {
+    try {
+      return !await bucket.get(`admin-revocations/${session.nonce}.json`);
+    } catch {
+      return false;
+    }
+  }
+
   await revocationQueue;
   try {
     const revokedSessions = await readRevokedSessions();
@@ -179,6 +203,14 @@ export async function isAdminRequest(request: Request) {
 export async function revokeAdminSession(request: Request) {
   const session = getAdminSession(request);
   if (!session) return;
+
+  const bucket = getRevocationBucket();
+  if (bucket) {
+    await bucket.put(`admin-revocations/${session.nonce}.json`, JSON.stringify(session), {
+      httpMetadata: { contentType: "application/json; charset=utf-8" },
+    });
+    return;
+  }
 
   const operation = revocationQueue.then(async () => {
     const now = Math.floor(Date.now() / 1000);

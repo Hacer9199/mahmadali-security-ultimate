@@ -352,7 +352,7 @@ async function run() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status: "published" }),
   });
-  assert.equal(showVideo.status, 200);
+  assert.equal(showVideo.status, 200, `showing the video failed: ${await showVideo.clone().text()}`);
 
   const deleteVideoResponse = await send(`/api/videos/${createdVideoId}`, { method: "DELETE" });
   assert.equal(deleteVideoResponse.status, 200);

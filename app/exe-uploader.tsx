@@ -18,6 +18,9 @@ type UploadedProgram = {
 type ApiResponse = {
   file?: UploadedProgram;
   files?: UploadedProgram[];
+  uploadTransport?: "direct" | "r2-multipart";
+  sessionId?: string;
+  chunkSize?: number;
   error?: string;
 };
 
@@ -29,19 +32,71 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} ГБ`;
 }
 
-async function fetchUploads(): Promise<UploadedProgram[]> {
+async function fetchUploads(): Promise<{ files: UploadedProgram[]; uploadTransport: "direct" | "r2-multipart" }> {
   const response = await fetch("/api/uploads", {
     credentials: "same-origin",
     cache: "no-store",
   });
   const result = (await response.json()) as ApiResponse;
   if (!response.ok) throw new Error(result.error ?? "Рӯйхатро бор кардан нашуд.");
-  return result.files ?? [];
+  return { files: result.files ?? [], uploadTransport: result.uploadTransport ?? "direct" };
+}
+
+async function uploadInParts(
+  file: File,
+  metadata: { title: string; description: string; category: string },
+  replaceId?: string,
+  onProgress?: (message: string) => void,
+) {
+  const start = await fetch("/api/uploads/multipart", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ filename: file.name, size: file.size, ...metadata, ...(replaceId ? { replaceId } : {}) }),
+  });
+  const session = (await start.json()) as ApiResponse;
+  if (!start.ok || !session.sessionId || !session.chunkSize) {
+    throw new Error(session.error ?? "Боркунии қисм-қисм оғоз нашуд.");
+  }
+
+  try {
+    const totalParts = Math.ceil(file.size / session.chunkSize);
+    for (let partNumber = 1; partNumber <= totalParts; partNumber += 1) {
+      const startOffset = (partNumber - 1) * session.chunkSize;
+      const part = file.slice(startOffset, Math.min(file.size, startOffset + session.chunkSize));
+      const response = await fetch(`/api/uploads/multipart?${new URLSearchParams({ sessionId: session.sessionId, partNumber: String(partNumber) })}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/octet-stream" },
+        credentials: "same-origin",
+        body: part,
+      });
+      const result = (await response.json()) as ApiResponse;
+      if (!response.ok) throw new Error(result.error ?? `Қисми ${partNumber} сабт нашуд.`);
+      onProgress?.(`Боркунӣ: ${partNumber}/${totalParts} қисм`);
+    }
+
+    const complete = await fetch("/api/uploads/multipart/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ sessionId: session.sessionId }),
+    });
+    const result = (await complete.json()) as ApiResponse;
+    if (!complete.ok || !result.file) throw new Error(result.error ?? "Файлро дар нигоҳдории сервер сабт кардан нашуд.");
+    return result.file;
+  } catch (error) {
+    await fetch(`/api/uploads/multipart?${new URLSearchParams({ sessionId: session.sessionId })}`, {
+      method: "DELETE",
+      credentials: "same-origin",
+    }).catch(() => undefined);
+    throw error;
+  }
 }
 
 export default function ExeUploader() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploads, setUploads] = useState<UploadedProgram[]>([]);
+  const [uploadTransportMode, setUploadTransportMode] = useState<"direct" | "r2-multipart" | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("Барномаи боршуда");
@@ -77,7 +132,9 @@ export default function ExeUploader() {
 
   const loadUploads = useCallback(async () => {
     try {
-      setUploads(await fetchUploads());
+      const result = await fetchUploads();
+      setUploads(result.files);
+      setUploadTransportMode(result.uploadTransport);
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "Хатои номаълум.", error: true });
     } finally {
@@ -88,8 +145,11 @@ export default function ExeUploader() {
   useEffect(() => {
     let active = true;
     void fetchUploads()
-      .then((files) => {
-        if (active) setUploads(files);
+      .then((result) => {
+        if (active) {
+          setUploads(result.files);
+          setUploadTransportMode(result.uploadTransport);
+        }
       })
       .catch((error: unknown) => {
         if (active) setMessage({ text: error instanceof Error ? error.message : "Хатои номаълум.", error: true });
@@ -110,23 +170,24 @@ export default function ExeUploader() {
     setIsUploading(true);
     setMessage(null);
     try {
-      const query = new URLSearchParams({
-        filename: selectedFile.name,
-        title,
-        description,
-        category,
-      });
-      const response = await fetch(`/api/uploads?${query}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/octet-stream",
-        },
-        credentials: "same-origin",
-        body: selectedFile,
-      });
-      const result = (await response.json()) as ApiResponse;
-      if (!response.ok) throw new Error(result.error ?? "Файлро бор кардан нашуд.");
-      if (result.file) setUploads((current) => [result.file!, ...current]);
+      let uploaded: UploadedProgram;
+      if (uploadTransportMode === "r2-multipart") {
+        uploaded = await uploadInParts(selectedFile, { title, description, category }, undefined, (text) => {
+          setMessage({ text, error: false });
+        });
+      } else {
+        const query = new URLSearchParams({ filename: selectedFile.name, title, description, category });
+        const response = await fetch(`/api/uploads?${query}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/octet-stream" },
+          credentials: "same-origin",
+          body: selectedFile,
+        });
+        const result = (await response.json()) as ApiResponse;
+        if (!response.ok || !result.file) throw new Error(result.error ?? "Файлро бор кардан нашуд.");
+        uploaded = result.file;
+      }
+      setUploads((current) => [uploaded, ...current]);
       setSelectedFile(null);
       setTitle("");
       setDescription("");
@@ -172,8 +233,14 @@ export default function ExeUploader() {
     setMessage(null);
     try {
       const metadata = { title: editTitle, description: editDescription, category: editCategory };
-      const response = replacementFile
-        ? await fetch(`/api/uploads/${encodeURIComponent(editingProgram.id)}/file?${new URLSearchParams({ filename: replacementFile.name })}`, {
+      let edited: UploadedProgram;
+      if (replacementFile && uploadTransportMode === "r2-multipart") {
+        edited = await uploadInParts(replacementFile, metadata, editingProgram.id, (text) => {
+          setMessage({ text, error: false });
+        });
+      } else {
+        const response = replacementFile
+          ? await fetch(`/api/uploads/${encodeURIComponent(editingProgram.id)}/file?${new URLSearchParams({ filename: replacementFile.name })}`, {
             method: "PUT",
             headers: {
               "Content-Type": "application/octet-stream",
@@ -181,16 +248,18 @@ export default function ExeUploader() {
             },
             credentials: "same-origin",
             body: replacementFile,
-          })
-        : await fetch(`/api/uploads/${encodeURIComponent(editingProgram.id)}`, {
+            })
+          : await fetch(`/api/uploads/${encodeURIComponent(editingProgram.id)}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             credentials: "same-origin",
             body: JSON.stringify(metadata),
           });
-      const result = (await response.json()) as ApiResponse;
-      if (!response.ok || !result.file) throw new Error(result.error ?? "Тағйиротро нигоҳ доштан нашуд.");
-      setUploads((current) => current.map((file) => file.id === result.file!.id ? result.file! : file));
+        const result = (await response.json()) as ApiResponse;
+        if (!response.ok || !result.file) throw new Error(result.error ?? "Тағйиротро нигоҳ доштан нашуд.");
+        edited = result.file;
+      }
+      setUploads((current) => current.map((file) => file.id === edited.id ? edited : file));
       setEditingProgram(null);
       setReplacementFile(null);
       setMessage({ text: "Тағйироти файл бомуваффақият нигоҳ дошта шуд.", error: false });
@@ -310,7 +379,7 @@ export default function ExeUploader() {
               </label>
             </div>
 
-            <button className="button button-primary" type="button" onClick={uploadFile} disabled={isUploading}>
+                  <button className="button button-primary" type="button" onClick={uploadFile} disabled={isUploading || isLoading || uploadTransportMode === null}>
               <span aria-hidden="true">↑</span> {isUploading ? "Бор шуда истодааст…" : "Бор кардани файл"}
             </button>
             {message && !editingProgram && <p className={`feedback ${message.error ? "feedback-error" : "feedback-success"}`} role={message.error ? "alert" : "status"}>{message.text}</p>}

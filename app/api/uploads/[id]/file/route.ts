@@ -12,6 +12,7 @@ import {
   validateUploadMetadata,
   writeUploadRecord,
   uploadsDirectory,
+  getUploadsBucket,
 } from "../../../../lib/uploads-store";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -24,6 +25,9 @@ async function authorize(request: Request) {
   }
   if (!(await isAdminRequest(request))) return Response.json({ error: "Барои ин амал ворид шудан лозим аст." }, { status: 401 });
   if (!isSameOriginMutation(request)) return Response.json({ error: "Дархост бояд аз ҳамин сайт фиристода шавад." }, { status: 403 });
+  if (getUploadsBucket()) {
+    return Response.json({ error: "Барои Cloudflare иваз кардани файлро бо боркунии қисм-қисм аз Admin иҷро кунед." }, { status: 409 });
+  }
   return null;
 }
 

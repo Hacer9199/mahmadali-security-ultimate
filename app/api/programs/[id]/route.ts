@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { getUpload, uploadsDirectory } from "@/app/lib/uploads-store";
+import { getUpload, getUploadsBucket, getStoredUploadFile, uploadsDirectory } from "@/app/lib/uploads-store";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -17,6 +17,20 @@ export async function GET(_request: Request, context: RouteContext) {
   if (!record || record.status !== "published") return new Response("Not found", { status: 404 });
 
   try {
+    if (getUploadsBucket()) {
+      const object = await getStoredUploadFile(record);
+      if (!object?.body || object.size !== record.size) return new Response("Not found", { status: 404 });
+      return new Response(object.body, {
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "Content-Disposition": contentDisposition(record.name),
+          "Content-Length": String(object.size),
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "public, max-age=60",
+        },
+      });
+    }
+
     const filePath = path.join(uploadsDirectory, `${id}.exe`);
     const fileInfo = await stat(filePath);
     if (!fileInfo.isFile() || fileInfo.size !== record.size) return new Response("Not found", { status: 404 });

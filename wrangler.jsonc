@@ -17,6 +17,12 @@
       "service": "mahmadali-security-ultimate0"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "UPLOADS",
+      "bucket_name": "mahmadali-security-ultimate-uploads"
+    }
+  ],
   "images": {
     "binding": "IMAGES"
   },

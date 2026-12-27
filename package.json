@@ -16,7 +16,8 @@
     "lint": "eslint",
     "test:admin": "node scripts/test-admin-api.mjs",
     "test:apps": "node scripts/test-apps-api.mjs",
-    "test:features": "node scripts/test-site-features.mjs"
+    "test:features": "node scripts/test-site-features.mjs",
+    "test:r2-uploads": "node scripts/test-r2-uploads.mjs"
   },
   "dependencies": {
     "next": "16.5.3",
