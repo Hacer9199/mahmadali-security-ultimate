@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "main": ".open-next/worker.js",
-  "name": "mahmadali-security-ultimate0",
+  "name": "mahmadali-security-ultimate",
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
@@ -14,7 +14,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "mahmadali-security-ultimate0"
+      "service": "mahmadali-security-ultimate"
     }
   ],
   "r2_buckets": [
