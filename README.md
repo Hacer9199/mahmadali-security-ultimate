@@ -62,6 +62,8 @@ ADMIN_SESSION_SECRET=калиди_тасодуфии_аз_фармон_гири�
 
 ## Deploy ба Cloudflare Workers
 
+Агар R2 барои аккаунти шумо дастрас набошад ё хоҳед бе R2 кор кунед, аз Cloudflare Workers истифода накунед: барои Node.js VM бо диски доимӣ дастури `DEPLOY-NODE-FREE.md`-ро бинед. Ин роҳ маълумот ва файлҳоро дар `data/` нигоҳ медорад ва ба R2 ниёз надорад. Танзимоти зер танҳо барои deploy-и алоҳида ба Cloudflare Workers аст.
+
 Конфигуратсияи OpenNext дар `wrangler.jsonc` ва `open-next.config.ts` аст; номи Worker ва `WORKER_SELF_REFERENCE` бояд ба номи Worker-и Workers Builds айнан баробар бошанд. Барои production-и ҳозира ҳарду `mahmadali-security-ultimate` мебошанд. Барои пешнамоиши маҳаллӣ `npm run preview`-ро истифода баред. Дар Workers Builds фармони build бояд `npm run cf:build` ва deploy `npm run cf:deploy` бошад. Скриптҳои `cf:deploy` ва `deploy` бо `--keep-vars` иҷро мешаванд, то secret-ҳо ва тағйирёбандаҳои runtime-и Worker ҳангоми deployment-и нав нигоҳ дошта шаванд.
 
 **Фаъол кардани админ дар production:** дар Cloudflare Dashboard Worker-и ба домен пайвастшударо кушоед → **Settings → Variables and Secrets** → бахши **Production**. Ду қиматро ҳамчун **Secret** илова кунед: `ADMIN_PASSWORD` (на камтар аз 16 аломат) ва `ADMIN_SESSION_SECRET` (на камтар аз 32 аломат, тасодуфӣ). Онҳо дар браузер, GitHub ё `NEXT_PUBLIC_*` гузошта намешаванд. Танзимоти **Workers Builds → Build variables and secrets** барои runtime-и Worker ҷойгузин нест. Агар ин Secret-ҳоро пештар илова карда бошеду баъди deployment паёми танзимот баргардад, онҳоро дар Worker-и воқеан ба домен пайвастшуда санҷед ва баъди татбиқи `--keep-vars` аз нав илова карда deployment кунед. `ADMIN_PASSWORD`-ро ҳеҷ гоҳ ба чат нафиристед.
